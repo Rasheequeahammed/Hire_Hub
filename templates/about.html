@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}About - HireHub{% endblock %}
+
+{% block content %}
+<div class="about-container">
+    <div class="container">
+        <div class="about-header">
+            <h1>About HireHub</h1>
+            <p class="subtitle">Connecting Talent with Opportunity</p>
+        </div>
+
+        <div class="about-content">
+            <section class="about-section">
+                <h2>What is HireHub?</h2>
+                <p>
+                    HireHub is a comprehensive web-based job portal system designed to bridge the gap
+                    between job seekers and employers. Our platform leverages modern technology and
+                    AI-powered recommendations to make the job search and hiring process more efficient
+                    and effective.
+                </p>
+            </section>
+
+            <section class="about-section">
+                <h2>Our Mission</h2>
+                <p>
+                    To create a seamless platform where talented individuals can discover their dream jobs
+                    and companies can find the perfect candidates to grow their teams.
+                </p>
+            </section>
+
+            <section class="about-section">
+                <h2>Key Features</h2>
+                <ul class="features-list">
+                    <li>✓ AI-Powered Job Recommendations based on skills and experience</li>
+                    <li>✓ Easy Application Process with resume upload and tracking</li>
+                    <li>✓ Comprehensive Employer Tools for posting and managing jobs</li>
+                    <li>✓ Secure Authentication and Role-Based Access Control</li>
+                    <li>✓ Real-Time Application Status Updates</li>
+                    <li>✓ Advanced Search and Filtering Options</li>
+                </ul>
+            </section>
+
+            <section class="about-section">
+                <h2>Technology Stack</h2>
+                <div class="tech-grid">
+                    <div class="tech-item">
+                        <h3>Backend</h3>
+                        <p>Python with Flask Framework</p>
+                    </div>
+                    <div class="tech-item">
+                        <h3>Database</h3>
+                        <p>MySQL with optimized schema</p>
+                    </div>
+                    <div class="tech-item">
+                        <h3>Frontend</h3>
+                        <p>HTML5, CSS3, JavaScript</p>
+                    </div>
+                    <div class="tech-item">
+                        <h3>Architecture</h3>
+                        <p>MVC Pattern</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="about-section">
+                <h2>Project Information</h2>
+                <div class="project-info">
+                    <p><strong>Academic Project:</strong> BCA Final Year</p>
+                    <p><strong>Purpose:</strong> Educational & Demonstration</p>
+                    <p><strong>Year:</strong> 2024-2025</p>
+                </div>
+            </section>
+
+            <section class="about-section cta-section">
+                <h2>Get Started Today</h2>
+                <p>Join thousands of job seekers and employers on HireHub</p>
+                {% if not current_user %}
+                <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-large">Sign Up Now</a>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</div>
+
+<style>
+    .about-container {
+        padding: 2rem 0;
+        background: #f8f9fa;
+    }
+
+    .about-header {
+        text-align: center;
+        padding: 3rem 0;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        margin-bottom: 3rem;
+        border-radius: 10px;
+    }
+
+    .about-header h1 {
+        font-size: 3rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+        font-size: 1.2rem;
+        opacity: 0.9;
+    }
+
+    .about-content {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .about-section {
+        background: white;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .about-section h2 {
+        color: #667eea;
+        margin-bottom: 1rem;
+        font-size: 2rem;
+    }
+
+    .about-section p {
+        line-height is: 1.8;
+        color: #555;
+        margin-bottom: 1rem;
+    }
+
+    .features-list {
+        list-style: none;
+        padding: 0;
+    }
+
+    .features-list li {
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #eee;
+        font-size: 1.1rem;
+    }
+
+    .features-list li:last-child {
+        border-bottom: none;
+    }
+
+    .tech-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+    }
+
+    .tech-item {
+        text-align: center;
+        padding: 1.5rem;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+
+    .tech-item h3 {
+        color: #667eea;
+        margin-bottom: 0.5rem;
+    }
+
+    .project-info {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 8px;
+        margin-top: 1rem;
+    }
+
+    .project-info p {
+        margin-bottom: 0.5rem;
+    }
+
+    .cta-section {
+        text-align: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .cta-section h2,
+    .cta-section p {
+        color: white;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome to HireHub{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="container">
+        <div class="hero-content">
+            <h1 class="hero-title">Find Your Dream Job Today</h1>
+            <p class="hero-subtitle">Connect with top employers and discover opportunities that match your skills</p>
+
+            {% if not current_user %}
+            <div class="hero-buttons">
+                <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-large">Get Started</a>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-large">Login</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features">
+    <div class="container">
+        <h2 class="section-title">Why Choose HireHub?</h2>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">👨‍💼</div>
+                <h3>Smart Job Matching</h3>
+                <p>AI-powered recommendations based on your skills and experience</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🚀</div>
+                <h3>Easy Application</h3>
+                <p>Apply to multiple jobs with a single profile and resume</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>Track Progress</h3>
+                <p>Monitor your application status in real-time</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🏢</div>
+                <h3>Top Companies</h3>
+                <p>Access opportunities from leading employers</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Recent Jobs -->
+{% if recent_jobs %}
+<section class="recent-jobs">
+    <div class="container">
+        <h2 class="section-title">Recent Job Openings</h2>
+
+        <div class="jobs-grid">
+            {% for job in recent_jobs %}
+            <div class="job-card">
+                <h3 class="job-title">{{ job.job_title }}</h3>
+                <p class="company-name">{{ job.company_name }}</p>
+                <div class="job-details">
+                    <span class="job-type">{{ job.job_type|capitalize }}</span>
+                    <span class="job-location">📍 {{ job.city }}</span>
+                    <span class="job-posted">{{ job.created_at|time_ago }}</span>
+                </div>
+                {% if current_user and current_user.role == 'jobseeker' %}
+                <a href="{{ url_for('jobseeker.view_job', job_id=job.job_id) }}" class="btn btn-small">View Details</a>
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="btn btn-small">Login to Apply</a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if current_user and current_user.role == 'jobseeker' %}
+        <div class="text-center">
+            <a href="{{ url_for('jobseeker.search_jobs') }}" class="btn btn-primary">View All Jobs</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
+<!-- How It Works -->
+<section class="how-it-works">
+    <div class="container">
+        <h2 class="section-title">How It Works</h2>
+
+        <div class="steps-grid">
+            <div class="step">
+                <div class="step-number">1</div>
+                <h3>Create Profile</h3>
+                <p>Register and build your professional profile with skills and experience</p>
+            </div>
+
+            <div class="step">
+                <div class="step-number">2</div>
+                <h3>Upload Resume</h3>
+                <p>Upload your resume to make it easy for employers to find you</p>
+            </div>
+
+            <div class="step">
+                <div class="step-number">3</div>
+                <h3>Apply for Jobs</h3>
+                <p>Browse and apply to jobs that match your skills</p>
+            </div>
+
+            <div class="step">
+                <div class="step-number">4</div>
+                <h3>Get Hired</h3>
+                <p>Track applications and connect with employers</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action -->
+<section class="cta">
+    <div class="container">
+        <div class="cta-content">
+            <h2>Ready to Start Your Career Journey?</h2>
+            <p>Join thousands of job seekers and employers on HireHub</p>
+            {% if not current_user %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-large">Sign Up Now</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<style>
+    /* Hero Section */
+    .hero {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 80px 20px;
+        text-align: center;
+    }
+
+    .hero-title {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+
+    .hero-subtitle {
+        font-size: 1.2rem;
+        margin-bottom: 2rem;
+        opacity: 0.9;
+    }
+
+    .hero-buttons {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+    }
+
+    /* Features */
+    .features {
+        padding: 60px 20px;
+        background: #f8f9fa;
+    }
+
+    .section-title {
+        text-align: center;
+        font-size: 2.5rem;
+        margin-bottom: 3rem;
+        color: #333;
+    }
+
+    .features-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 2rem;
+    }
+
+    .feature-card {
+        background: white;
+        padding: 2rem;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .feature-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+
+    /* Recent Jobs */
+    .recent-jobs {
+        padding: 60px 20px;
+    }
+
+    .jobs-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .job-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 10px;
+        border: 1px solid #e0e0e0;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+
+    .job-title {
+        font-size: 1.3rem;
+        color: #667eea;
+        margin-bottom: 0.5rem;
+    }
+
+    .company-name {
+        color: #666;
+        margin-bottom: 1rem;
+    }
+
+    .job-details {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        font-size: 0.9rem;
+    }
+
+    .job-type {
+        background: #e3f2fd;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        color: #1976d2;
+    }
+
+    /* How It Works */
+    .how-it-works {
+        padding: 60px 20px;
+        background: #f8f9fa;
+    }
+
+    .steps-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 2rem;
+    }
+
+    .step {
+        text-align: center;
+    }
+
+    .step-number {
+        width: 60px;
+        height: 60px;
+        background: #667eea;
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin: 0 auto 1rem;
+    }
+
+    /* CTA */
+    .cta {
+        background: #667eea;
+        color: white;
+        padding: 60px 20px;
+        text-align: center;
+    }
+
+    .cta-content h2 {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .text-center {
+        text-align: center;
+        margin-top: 2rem;
+    }
+</style>
+{% endblock %}

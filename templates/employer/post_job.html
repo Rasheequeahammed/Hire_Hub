@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Post a Job - HireHub{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="job-form-container">
+        <h2>Post a New Job</h2>
+        <p>Fill in the details to attract the right candidates</p>
+
+        <form method="POST" action="{{ url_for('employer.post_job') }}" class="job-form">
+
+            <!-- Job Details -->
+            <div class="form-section">
+                <h3>Job Details</h3>
+
+                <div class="form-group">
+                    <label for="job_title">Job Title *</label>
+                    <input type="text" id="job_title" name="job_title" required
+                        placeholder="e.g., Software Developer, Marketing Manager">
+                </div>
+
+                <div class="form-group">
+                    <label for="job_description">Job Description *</label>
+                    <textarea id="job_description" name="job_description" rows="6" required
+                        placeholder="Describe the role, responsibilities, and requirements..."></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="job_type">Job Type *</label>
+                        <select id="job_type" name="job_type" required>
+                            <option value="">Select Type</option>
+                            <option value="full-time">Full-time</option>
+                            <option value="part-time">Part-time</option>
+                            <option value="contract">Contract</option>
+                            <option value="internship">Internship</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="work_mode">Work Mode *</label>
+                        <select id="work_mode" name="work_mode" required>
+                            <option value="">Select Mode</option>
+                            <option value="onsite">On-site</option>
+                            <option value="remote">Remote</option>
+                            <option value="hybrid">Hybrid</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Location & Salary -->
+            <div class="form-section">
+                <h3>Location & Compensation</h3>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="job_location">Job Location</label>
+                        <input type="text" id="job_location" name="job_location"
+                            placeholder="Office location or 'Remote'">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="city">City *</label>
+                        <input type="text" id="city" name="city" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="salary_min">Minimum Salary (INR)</label>
+                        <input type="number" id="salary_min" name="salary_min" min="0" step="1000"
+                            placeholder="e.g., 300000">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="salary_max">Maximum Salary (INR)</label>
+                        <input type="number" id="salary_max" name="salary_max" min="0" step="1000"
+                            placeholder="e.g., 500000">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Requirements -->
+            <div class="form-section">
+                <h3>Requirements</h3>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="required_experience_min">Minimum Experience (years)</label>
+                        <input type="number" id="required_experience_min" name="required_experience_min" min="0"
+                            step="0.5" value="0">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="required_experience_max">Maximum Experience (years)</label>
+                        <input type="number" id="required_experience_max" name="required_experience_max" min="0"
+                            step="0.5">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="required_qualification">Required Qualification</label>
+                    <input type="text" id="required_qualification" name="required_qualification"
+                        placeholder="e.g., Bachelor's in Computer Science, MBA">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="number_of_openings">Number of Openings</label>
+                        <input type="number" id="number_of_openings" name="number_of_openings" min="1" value="1">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="application_deadline">Application Deadline</label>
+                        <input type="date" id="application_deadline" name="application_deadline">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Post Job</button>
+                <a href="{{ url_for('employer.dashboard') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .job-form-container {
+        max-width: 900px;
+        margin: 40px auto;
+        padding: 30px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .job-form-container h2 {
+        margin-bottom: 10px;
+        color: #333;
+    }
+
+    .job-form-container>p {
+        color: #666;
+        margin-bottom: 30px;
+    }
+
+    .form-section {
+        margin-bottom: 30px;
+        padding-bottom: 30px;
+        border-bottom: 1px solid #eee;
+    }
+
+    .form-section:last-of-type {
+        border-bottom: none;
+    }
+
+    .form-section h3 {
+        color: #5B4FC8;
+        margin-bottom: 20px;
+        font-size: 1.2rem;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-group label {
+        margin-bottom: 5px;
+        color: #333;
+        font-weight: 500;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 14px;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: #5B4FC8;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 15px;
+        margin-top: 30px;
+    }
+
+    .btn {
+        padding: 12px 30px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 16px;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .btn-primary {
+        background-color: #5B4FC8;
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background-color: #4a3eb3;
+    }
+
+    .btn-secondary {
+        background-color: #f0f0f0;
+        color: #333;
+    }
+
+    .btn-secondary:hover {
+        background-color: #e0e0e0;
+    }
+</style>
+{% endblock %}

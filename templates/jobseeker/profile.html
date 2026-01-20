@@ -1,0 +1,468 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - HireHub{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="profile-container">
+        <div class="profile-header">
+            <div class="profile-info">
+                <h2>{{ jobseeker.full_name }}</h2>
+                <p class="email">{{ current_user.email }}</p>
+                {% if jobseeker.current_designation %}
+                <p class="designation">{{ jobseeker.current_designation }}</p>
+                {% endif %}
+            </div>
+            <div class="profile-actions">
+                <a href="{{ url_for('jobseeker.edit_profile') }}" class="btn btn-primary">Edit Profile</a>
+            </div>
+        </div>
+
+        <!-- Personal Information -->
+        <div class="profile-section">
+            <h3>Personal Information</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="label">Phone:</span>
+                    <span class="value">{{ jobseeker.phone or 'Not provided' }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Date of Birth:</span>
+                    <span class="value">{{ jobseeker.date_of_birth|format_date if jobseeker.date_of_birth else 'Not
+                        provided' }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Gender:</span>
+                    <span class="value">{{ jobseeker.gender|title if jobseeker.gender else 'Not provided' }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Location:</span>
+                    <span class="value">{{ jobseeker.city }}, {{ jobseeker.state }}</span>
+                </div>
+                {% if jobseeker.address %}
+                <div class="info-item full-width">
+                    <span class="label">Address:</span>
+                    <span class="value">{{ jobseeker.address }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Education -->
+        <div class="profile-section">
+            <h3>Education</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="label">Highest Qualification:</span>
+                    <span class="value">{{ jobseeker.highest_qualification or 'Not provided' }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">University:</span>
+                    <span class="value">{{ jobseeker.university or 'Not provided' }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Graduation Year:</span>
+                    <span class="value">{{ jobseeker.graduation_year or 'Not provided' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Professional -->
+        <div class="profile-section">
+            <h3>Professional Information</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="label">Experience:</span>
+                    <span class="value">{{ jobseeker.experience_years or 0 }} years</span>
+                </div>
+                {% if jobseeker.current_designation %}
+                <div class="info-item">
+                    <span class="label">Current Designation:</span>
+                    <span class="value">{{ jobseeker.current_designation }}</span>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if jobseeker.profile_summary %}
+            <div class="summary-section">
+                <h4>Profile Summary</h4>
+                <p>{{ jobseeker.profile_summary }}</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Skills -->
+        <div class="profile-section">
+            <div class="section-header">
+                <h3>Skills</h3>
+                <a href="{{ url_for('jobseeker.manage_skills') }}" class="btn btn-outline-small">Manage Skills</a>
+            </div>
+
+            {% if skills %}
+            <div class="skills-container">
+                {% for skill in skills %}
+                <div class="skill-badge">
+                    <span class="skill-name">{{ skill.skill_name }}</span>
+                    <span class="skill-level skill-level-{{ skill.proficiency_level }}">
+                        {{ skill.proficiency_level|title }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-message">
+                <p>No skills added yet. <a href="{{ url_for('jobseeker.manage_skills') }}">Add your skills</a> to
+                    improve job recommendations.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Resume -->
+        <div class="profile-section">
+            <div class="section-header">
+                <h3>Resume</h3>
+            </div>
+
+            {% if jobseeker.resume_path %}
+            <div class="resume-info">
+                <div class="resume-item">
+                    <span class="icon">📄</span>
+                    <div>
+                        <p class="resume-filename">{{ jobseeker.resume_path.split('/')[-1] }}</p>
+                        <p class="resume-meta">Current Resume</p>
+                    </div>
+                </div>
+                <div class="resume-actions">
+                    <a href="{{ url_for('download_resume', filename=jobseeker.resume_path.split('/')[-1]) }}"
+                        class="btn btn-outline-small" target="_blank">View</a>
+                </div>
+            </div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('jobseeker.upload_resume') }}" enctype="multipart/form-data"
+                class="upload-form">
+                <div class="file-input-wrapper">
+                    <input type="file" name="resume" id="resume" accept=".pdf" required>
+                    <label for="resume" class="file-label">
+                        Choose PDF File
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    {% if jobseeker.resume_path %}Update{% else %}Upload{% endif %} Resume
+                </button>
+            </form>
+            <p class="help-text">Only PDF files are accepted (Max size: 10MB)</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .profile-container {
+        max-width: 1000px;
+        margin: 40px auto;
+        padding: 0 20px;
+    }
+
+    .profile-header {
+        background: linear-gradient(135deg, #5B4FC8 0%, #7C6FD9 100%);
+        color: white;
+        padding: 40px;
+        border-radius: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 20px rgba(91, 79, 200, 0.3);
+    }
+
+    .profile-info h2 {
+        margin: 0 0 10px 0;
+        font-size: 2rem;
+    }
+
+    .profile-info .email {
+        opacity: 0.9;
+        margin: 0 0 5px 0;
+    }
+
+    .profile-info .designation {
+        opacity: 0.85;
+        font-size: 1.1rem;
+        margin: 0;
+    }
+
+    .profile-section {
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e5e7eb;
+    }
+
+    .profile-section h3 {
+        color: #333;
+        margin: 0 0 20px 0;
+        font-size: 1.4rem;
+        border-bottom: 2px solid #f0f0f0;
+        padding-bottom: 10px;
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .section-header h3 {
+        margin: 0;
+        border: none;
+        padding: 0;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+    }
+
+    .info-item {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .info-item.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .info-item .label {
+        color: #666;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+
+    .info-item .value {
+        color: #333;
+        font-size: 1rem;
+    }
+
+    .summary-section {
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid #f0f0f0;
+    }
+
+    .summary-section h4 {
+        color: #555;
+        margin: 0 0 10px 0;
+        font-size: 1.1rem;
+    }
+
+    .summary-section p {
+        color: #666;
+        line-height: 1.6;
+    }
+
+    .skills-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .skill-badge {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #f9fafb;
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+    }
+
+    .skill-name {
+        color: #333;
+        font-weight: 500;
+    }
+
+    .skill-level {
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .skill-level-beginner {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .skill-level-intermediate {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .skill-level-advanced {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .skill-level-expert {
+        background: #f3e8ff;
+        color: #6b21a8;
+    }
+
+    .resume-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px;
+        background: #f9fafb;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        border: 1px solid #e5e7eb;
+    }
+
+    .resume-item {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .resume-item .icon {
+        font-size: 2rem;
+    }
+
+    .resume-filename {
+        color: #333;
+        font-weight: 500;
+        margin: 0 0 3px 0;
+    }
+
+    .resume-meta {
+        color: #666;
+        font-size: 0.9rem;
+        margin: 0;
+    }
+
+    .upload-form {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .file-input-wrapper {
+        position: relative;
+    }
+
+    .file-input-wrapper input[type="file"] {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .file-label {
+        padding: 10px 20px;
+        background: #f3f4f6;
+        border: 2px dashed #d1d5db;
+        border-radius: 6px;
+        cursor: pointer;
+        display: inline-block;
+        transition: all 0.3s;
+    }
+
+    .file-label:hover {
+        background: #e5e7eb;
+        border-color: #9ca3af;
+    }
+
+    .help-text {
+        color: #666;
+        font-size: 0.85rem;
+        margin: 10px 0 0 0;
+    }
+
+    .empty-message {
+        padding: 30px;
+        text-align: center;
+        background: #f9fafb;
+        border-radius: 8px;
+        color: #666;
+    }
+
+    .empty-message a {
+        color: #5B4FC8;
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    .empty-message a:hover {
+        text-decoration: underline;
+    }
+
+    .btn {
+        padding: 10px 25px;
+        border-radius: 6px;
+        text-decoration: none;
+        display: inline-block;
+        font-weight: 500;
+        transition: all 0.3s;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-primary {
+        background: #5B4FC8;
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: #4a3eb3;
+    }
+
+    .btn-outline-small {
+        padding: 8px 16px;
+        border: 1px solid #5B4FC8;
+        color: #5B4FC8;
+        background: white;
+        font-size: 0.9rem;
+    }
+
+    .btn-outline-small:hover {
+        background: #5B4FC8;
+        color: white;
+    }
+
+    @media (max-width: 768px) {
+        .profile-header {
+            flex-direction: column;
+            text-align: center;
+            gap: 20px;
+        }
+
+        .info-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .section-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .resume-info {
+            flex-direction: column;
+            gap: 15px;
+            align-items: flex-start;
+        }
+
+        .upload-form {
+            flex-direction: column;
+            align-items: stretch;
+        }
+    }
+</style>
+{% endblock %}
