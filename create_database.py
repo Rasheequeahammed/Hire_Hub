@@ -1,101 +1,102 @@
 """
-Create HireHub Database from schema.sql
+Create HireHub Database from schema.sql (PostgreSQL)
 """
 
-import mysql.connector
+import psycopg2
+from psycopg2 import sql
 from config import Config
+import os
 
 def create_database():
     """Create HireHub database from schema.sql"""
     print("=" * 60)
-    print("Creating HireHub Database")
+    print("Creating HireHub Database (PostgreSQL)")
     print("=" * 60)
     
     try:
-        # Connect to MySQL server
+        # Connect to PostgreSQL server (default postgres database)
         db_config = Config.DB_CONFIG.copy()
-        db_config.pop('database')  # Remove database from config for initial connection
+        database_name = db_config.pop('database')
+        db_config['database'] = 'postgres'
         
-        print("\nConnecting to MySQL server...")
-        connection = mysql.connector.connect(**db_config)
+        print("\nConnecting to PostgreSQL server...")
+        connection = psycopg2.connect(**db_config)
+        connection.autocommit = True
         cursor = connection.cursor()
         
         print("Connected successfully!")
         
-        # Read schema file
-        print("\nReading schema.sql file...")
-        with open('database/schema.sql', 'r', encoding='utf-8') as f:
-            schema_sql = f.read()
-        
-        # Split by delimiter and execute each statement
-        print("Executing SQL statements...")
-        
-        # Handle DELIMITER changes for stored procedures
-        statements = []
-        current_statement = []
-        in_procedure = False
-        
-        for line in schema_sql.split('\n'):
-            line = line.strip()
+        # Check if database exists
+        cursor.execute("SELECT 1 FROM pg_database WHERE datname = %s", (database_name,))
+        if cursor.fetchone():
+            print(f"\nDatabase '{database_name}' already exists.")
+            response = input("Recreate it? (yes/no): ")
+            if response.lower() not in ['yes', 'y']:
+                print("Keeping existing database.")
+                return True
             
-            if line.startswith('DELIMITER'):
-                in_procedure = not in_procedure
-                continue
-            
-            if line and not line.startswith('--'):
-                current_statement.append(line)
-                
-                if not in_procedure and (line.endswith(';') or 'END //' in line):
-                    stmt = ' '.join(current_statement)
-                    if stmt.strip() and stmt.strip() != ';':
-                        statements.append(stmt.rstrip(';'))
-                    current_statement = []
+            # Drop database
+            print(f"Dropping database '{database_name}'...")
+            cursor.execute(f"""
+                SELECT pg_terminate_backend(pid)
+                FROM pg_stat_activity
+                WHERE datname = '{database_name}' AND pid <> pg_backend_pid()
+            """)
+            cursor.execute(sql.SQL("DROP DATABASE {}").format(sql.Identifier(database_name)))
         
-        # Execute statements
-        for i, statement in enumerate(statements):
-            if statement.strip():
-                try:
-                    cursor.execute(statement)
-                    
-                    # Print progress for major operations
-                    if 'CREATE DATABASE' in statement:
-                        print("  + Database created")
-                    elif 'CREATE TABLE' in statement:
-                        # Extract table name
-                        table_name = statement.split('CREATE TABLE')[1].split('(')[0].strip()
-                        print(f"  + Table created: {table_name}")
-                    elif 'CREATE VIEW' in statement:
-                        print("  + View created")
-                    elif 'CREATE PROCEDURE' in statement:
-                        print("  + Stored procedure created")
-                        
-                except mysql.connector.Error as err:
-                    # Skip if database/table already exists
-                    if err.errno not in (1007, 1050):  # Database/Table already exists
-                        print(f"Warning on statement {i}: {err}")
+        # Create database
+        print(f"Creating database '{database_name}'...")
+        cursor.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(database_name)))
+        print("  + Database created")
         
-        connection.commit()
         cursor.close()
         connection.close()
         
-        print("\n" + "=" * 60)
-        print("Database created successfully!")
-        print("=" * 60)
+        # Connect to new database and run schema
+        print("\nExecuting schema.sql...")
+        db_config['database'] = database_name
         
-        # Now test connection to new database
+        # Use psql command line for better SQL execution
+        schema_file = os.path.join('database', 'schema.sql')
+        if os.path.exists(schema_file):
+            # Try to use psql command
+            import subprocess
+            try:
+                result = subprocess.run(
+                    ['psql', '-U', Config.DB_CONFIG['user'], '-d', database_name, '-f', schema_file],
+                    env={'PGPASSWORD': Config.DB_CONFIG['password']},
+                    capture_output=True,
+                    text=True
+                )
+                if result.returncode == 0:
+                    print("Schema executed successfully via psql!")
+                else:
+                    print("Note: psql not available, use manual import")
+                    print(f"Run: psql -U postgres -d {database_name} -f {schema_file}")
+            except FileNotFoundError:
+                print("\nNote: psql not in PATH. Please run manually:")
+                print(f"  psql -U postgres -d {database_name} -f {schema_file}")
+        
+        # Verify tables
         print("\nVerifying database and tables...")
-        connection = mysql.connector.connect(**Config.DB_CONFIG)
+        connection = psycopg2.connect(**Config.DB_CONFIG)
         cursor = connection.cursor()
         
-        cursor.execute("SHOW TABLES")
+        cursor.execute("""
+            SELECT tablename FROM pg_tables 
+            WHERE schemaname = 'public'
+        """)
         tables = cursor.fetchall()
         
-        print(f"\nTotal tables created: {len(tables)}")
-        print("\nTables:")
-        for table in tables:
-            cursor.execute(f"SELECT COUNT(*) FROM {table[0]}")
-            count = cursor.fetchone()[0]
-            print(f"  - {table[0]:30} ({count} rows)")
+        if tables:
+            print(f"\nTotal tables created: {len(tables)}")
+            print("\nTables:")
+            for table in tables:
+                cursor.execute(f"SELECT COUNT(*) FROM {table[0]}")
+                count = cursor.fetchone()[0]
+                print(f"  - {table[0]:30} ({count} rows)")
+        else:
+            print("\nNo tables found. Please run schema.sql manually.")
         
         cursor.close()
         connection.close()
@@ -111,8 +112,8 @@ def create_database():
         print("Make sure database/schema.sql exists")
         return False
         
-    except mysql.connector.Error as err:
-        print(f"\nMySQL Error: {err}")
+    except psycopg2.Error as err:
+        print(f"\nPostgreSQL Error: {err}")
         return False
         
     except Exception as e:

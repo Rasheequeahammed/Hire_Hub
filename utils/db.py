@@ -1,10 +1,11 @@
 """
 Database utility module for HireHub
-Handles MySQL connection and query execution
+Handles PostgreSQL connection and query execution
 """
 
-import mysql.connector
-from mysql.connector import Error, pooling
+import psycopg2
+from psycopg2 import pool, Error
+from psycopg2.extras import RealDictCursor
 from config import Config
 import logging
 
@@ -22,11 +23,16 @@ class Database:
         """Initialize connection pool for better performance"""
         try:
             if cls._connection_pool is None:
-                cls._connection_pool = pooling.MySQLConnectionPool(
-                    pool_name="hirehub_pool",
-                    pool_size=5,
-                    pool_reset_session=True,
-                    **Config.DB_CONFIG
+                # Build PostgreSQL connection string
+                db_config = Config.DB_CONFIG
+                cls._connection_pool = pool.SimpleConnectionPool(
+                    1,  # minconn
+                    10,  # maxconn
+                    host=db_config['host'],
+                    port=db_config['port'],
+                    user=db_config['user'],
+                    password=db_config['password'],
+                    database=db_config['database']
                 )
                 logger.info("Database connection pool created successfully")
         except Error as e:
@@ -39,10 +45,16 @@ class Database:
         try:
             if cls._connection_pool is None:
                 cls.initialize_pool()
-            return cls._connection_pool.get_connection()
+            return cls._connection_pool.getconn()
         except Error as e:
             logger.error(f"Error getting connection from pool: {e}")
             raise
+    
+    @classmethod
+    def return_connection(cls, connection):
+        """Return a connection to the pool"""
+        if cls._connection_pool and connection:
+            cls._connection_pool.putconn(connection)
     
     @classmethod
     def execute_query(cls, query, params=None, fetch=False):
@@ -62,13 +74,14 @@ class Database:
         
         try:
             connection = cls.get_connection()
-            cursor = connection.cursor(dictionary=True)
+            cursor = connection.cursor(cursor_factory=RealDictCursor)
             
             cursor.execute(query, params or ())
             
             if fetch:
                 results = cursor.fetchall()
-                return results
+                # Convert RealDictRow to regular dict
+                return [dict(row) for row in results]
             else:
                 connection.commit()
                 return cursor.rowcount
@@ -85,7 +98,7 @@ class Database:
             if cursor:
                 cursor.close()
             if connection:
-                connection.close()
+                cls.return_connection(connection)
     
     @classmethod
     def execute_many(cls, query, params_list):
@@ -121,7 +134,7 @@ class Database:
             if cursor:
                 cursor.close()
             if connection:
-                connection.close()
+                cls.return_connection(connection)
     
     @classmethod
     def fetch_one(cls, query, params=None):
@@ -140,12 +153,13 @@ class Database:
         
         try:
             connection = cls.get_connection()
-            cursor = connection.cursor(dictionary=True)
+            cursor = connection.cursor(cursor_factory=RealDictCursor)
             
             cursor.execute(query, params or ())
             result = cursor.fetchone()
             
-            return result
+            # Convert RealDictRow to regular dict
+            return dict(result) if result else None
             
         except Error as e:
             logger.error(f"Database error in fetch_one: {e}")
@@ -155,7 +169,7 @@ class Database:
             if cursor:
                 cursor.close()
             if connection:
-                connection.close()
+                cls.return_connection(connection)
     
     @classmethod
     def fetch_all(cls, query, params=None):
@@ -193,7 +207,13 @@ class Database:
             cursor.execute(query, params)
             connection.commit()
             
-            return cursor.lastrowid
+            # For PostgreSQL, we need to use RETURNING id or get the last inserted id differently
+            # This assumes the query uses RETURNING id
+            if cursor.description:
+                result = cursor.fetchone()
+                return result[0] if result else cursor.rowcount
+            
+            return cursor.rowcount
             
         except Error as e:
             logger.error(f"Database error in insert: {e}")
@@ -205,7 +225,7 @@ class Database:
             if cursor:
                 cursor.close()
             if connection:
-                connection.close()
+                cls.return_connection(connection)
     
     @classmethod
     def test_connection(cls):
@@ -216,7 +236,7 @@ class Database:
             cursor.execute("SELECT 1")
             cursor.fetchone()
             cursor.close()
-            connection.close()
+            cls.return_connection(connection)
             logger.info("Database connection test successful")
             return True
         except Error as e:

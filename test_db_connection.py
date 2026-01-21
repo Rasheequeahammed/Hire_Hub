@@ -1,36 +1,37 @@
 """
-Test Database Connection Script
-This script tests if the MySQL database connection is working properly
+Test Database Connection Script (PostgreSQL)
+This script tests if the PostgreSQL database connection is working properly
 """
 
-import mysql.connector
+import psycopg2
 from config import Config
 
 def test_connection():
-    """Test MySQL database connection"""
+    """Test PostgreSQL database connection"""
     print("=" * 60)
-    print("HireHub Database Connection Test")
+    print("HireHub Database Connection Test (PostgreSQL)")
     print("=" * 60)
     
     try:
         # Get database configuration
         db_config = Config.DB_CONFIG.copy()
         
-        print(f"\nAttempting to connect to MySQL server...")
+        print(f"\nAttempting to connect to PostgreSQL server...")
         print(f"Host: {db_config['host']}")
         print(f"User: {db_config['user']}")
         print(f"Port: {db_config['port']}")
         
-        # First, test connection to MySQL server (without database)
+        # First, test connection to PostgreSQL server (without database)
         server_config = db_config.copy()
         database_name = server_config.pop('database')
+        server_config['database'] = 'postgres'  # Connect to default postgres database
         
-        connection = mysql.connector.connect(**server_config)
-        print("✓ Successfully connected to MySQL server!")
+        connection = psycopg2.connect(**server_config)
+        print("✓ Successfully connected to PostgreSQL server!")
         
         # Check if database exists
         cursor = connection.cursor()
-        cursor.execute("SHOW DATABASES LIKE %s", (database_name,))
+        cursor.execute("SELECT 1 FROM pg_database WHERE datname = %s", (database_name,))
         result = cursor.fetchone()
         
         if result:
@@ -38,11 +39,15 @@ def test_connection():
             
             # Connect to the specific database
             connection.close()
-            connection = mysql.connector.connect(**db_config)
+            connection = psycopg2.connect(**db_config)
             cursor = connection.cursor()
             
             # Get table count
-            cursor.execute("SHOW TABLES")
+            cursor.execute("""
+                SELECT tablename 
+                FROM pg_tables 
+                WHERE schemaname = 'public'
+            """)
             tables = cursor.fetchall()
             
             print(f"✓ Connected to database '{database_name}'")
@@ -70,12 +75,12 @@ def test_connection():
         print("=" * 60)
         return True
         
-    except mysql.connector.Error as err:
+    except psycopg2.Error as err:
         print(f"\n✗ Error: {err}")
         print("\nPossible solutions:")
-        print("1. Make sure MySQL server is running")
+        print("1. Make sure PostgreSQL server is running")
         print("2. Check if the password in config.py is correct")
-        print("3. Verify that MySQL is installed properly")
+        print("3. Verify that PostgreSQL is installed properly")
         print("=" * 60)
         return False
     

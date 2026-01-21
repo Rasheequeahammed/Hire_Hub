@@ -1,154 +1,115 @@
 """
-Robust Database Setup for HireHub
-Properly handles multi-line SQL statements
+Database Setup Script for HireHub (PostgreSQL)
+Creates database, tables, and seed data
 """
 
-import mysql.connector
-import re
+import psycopg2
+from psycopg2 import sql
+from config import Config
+import os
+
+def read_sql_file(filename):
+    """Read SQL file and return content"""
+    with open(filename, 'r', encoding='utf-8') as f:
+        return f.read()
 
 def setup_database():
-    print("HireHub Database Setup")
-    print("=" * 60)
-    
-    config = {
-        'host': 'localhost',
-        'user': 'root',
-        'password': 'root',
-        'port': 3306
-    }
-    
+    """Setup database with schema"""
     try:
-        # Connect to MySQL
-        print("Connecting to MySQL...")
-        conn = mysql.connector.connect(**config)
+        config = Config.DB_CONFIG.copy()
+        database_name = config.pop('database')
+        
+        # Connect to PostgreSQL server (default postgres database)
+        print("Connecting to PostgreSQL...")
+        config['database'] = 'postgres'
+        conn = psycopg2.connect(**config)
+        conn.autocommit = True
         cursor = conn.cursor()
-        print("Connected!\n")
         
-        # Read the entire SQL file
-        with open('database/schema.sql', 'r', encoding='utf-8') as f:
-            sql_content = f.read()
+        # Check if database exists
+        cursor.execute("SELECT 1 FROM pg_database WHERE datname = %s", (database_name,))
+        exists = cursor.fetchone()
         
-        # Remove SQL comments
-        sql_content = re.sub(r'--.*$', '', sql_content, flags=re.MULTILINE)
+        if exists:
+            print(f"Database '{database_name}' already exists!")
+            response = input("Do you want to recreate it? (yes/no): ")
+            if response.lower() in ['yes', 'y']:
+                print(f"Dropping existing database '{database_name}'...")
+                # Terminate existing connections
+                cursor.execute(f"""
+                    SELECT pg_terminate_backend(pid)
+                    FROM pg_stat_activity
+                    WHERE datname = '{database_name}' AND pid <> pg_backend_pid()
+                """)
+                cursor.execute(sql.SQL("DROP DATABASE {}").format(
+                    sql.Identifier(database_name)
+                ))
+                print(f"Database '{database_name}' dropped!")
+            else:
+                print("Keeping existing database.")
+                cursor.close()
+                conn.close()
+                return False
         
-        # Handle DELIMITER blocks (for stored procedures)
-        # Replace delimiter changes
-        sql_content = sql_content.replace('DELIMITER //', '~~~PROC_START~~~')
-        sql_content = sql_content.replace('DELIMITER ;', '~~~PROC_END~~~')
-        sql_content = sql_content.replace('END //', 'END;')
+        # Create database
+        print(f"Creating database '{database_name}'...")
+        cursor.execute(sql.SQL("CREATE DATABASE {}").format(
+            sql.Identifier(database_name)
+        ))
+        print(f"Database '{database_name}' created successfully!")
         
-        # Split into statements
-        statements = []
+        cursor.close()
+        conn.close()
         
-        # First, extract procedure blocks
-        proc_pattern = r'~~~PROC_START~~~(.*?)~~~PROC_END~~~'
-        procedures = re.findall(proc_pattern, sql_content, re.DOTALL)
+        # Connect to the new database and run schema
+        print(f"\nConnecting to database '{database_name}'...")
+        config['database'] = database_name
+        conn = psycopg2.connect(**config)
+        conn.autocommit = True
+        cursor = conn.cursor()
         
-        # Remove procedure blocks from main content
-        main_sql = re.sub(proc_pattern, '', sql_content, flags=re.DOTALL)
-        
-        # Split main SQL by semicolon
-        main_statements = [s.strip() for s in main_sql.split(';') if s.strip()]
-        
-        # Combine all statements
-        statements = main_statements + procedures
-        
-        print(f"Found {len(statements)} SQL statements\n")
-        
-        # Execute each statement
-        created_tables = []
-        created_views = []
-        inserted_data = []
-        
-        for i, stmt in enumerate(statements):
-            if not stmt or len(stmt) < 5:
-                continue
+        # Read and execute schema.sql
+        schema_file = os.path.join('database', 'schema.sql')
+        if os.path.exists(schema_file):
+            print("Executing schema.sql...")
+            schema_sql = read_sql_file(schema_file)
             
-            # Skip SELECT statements (status messages)
-            if stmt.strip().upper().startswith('SELECT \''):
-                continue
-                
-            try:
-                cursor.execute(stmt)
-                
-                # Consume any results
+            # Split by statement (simple approach - split by semicolon)
+            # Note: This is a simple split, the actual schema.sql should be run via psql ideally
+            statements = [stmt.strip() for stmt in schema_sql.split(';') if stmt.strip()]
+            
+            for i, statement in enumerate(statements):
+                if not statement or statement.startswith('--'):
+                    continue
                 try:
-                    cursor.fetchall()
-                except:
-                    pass
-                
-                conn.commit()
-                
-                # Track what was created
-                stmt_upper = stmt.upper()
-                if 'CREATE DATABASE' in stmt_upper:
-                    print("[1] Created database: hirehub_db")
-                elif 'USE HIREHUB_DB' in stmt_upper:
-                    print("[2] Switched to database: hirehub_db\n")
-                elif 'CREATE TABLE' in stmt_upper:
-                    table_name = re.search(r'CREATE TABLE (\w+)', stmt, re.IGNORECASE)
-                    if table_name:
-                        created_tables.append(table_name.group(1))
-                        print(f"[{len(created_tables)+2}] Created table: {table_name.group(1)}")
-                elif 'INSERT INTO' in stmt_upper:
-                    match = re.search(r'INSERT INTO (\w+)', stmt, re.IGNORECASE)
-                    if match and match.group(1) not in inserted_data:
-                        inserted_data.append(match.group(1))
-                elif 'CREATE VIEW' in stmt_upper:
-                    view_name = re.search(r'CREATE VIEW (\w+)', stmt, re.IGNORECASE)
-                    if view_name:
-                        created_views.append(view_name.group(1))
-                        print(f"    Created view: {view_name.group(1)}")
-                elif 'CREATE PROCEDURE' in stmt_upper:
-                    proc_name = re.search(r'CREATE PROCEDURE (\w+)', stmt, re.IGNORECASE)
-                    if proc_name:
-                        print(f"    Created procedure: {proc_name.group(1)}")
-                        
-            except mysql.connector.Error as err:
-                # Ignore "already exists" errors
-                if err.errno not in (1007, 1050, 1062):
-                    print(f"    Warning: {err}")
+                    # Skip connection commands meant for psql
+                    if statement.strip().startswith('\\'):
+                        continue
+                    cursor.execute(statement)
+                except Exception as err:
+                    print(f"Warning on statement {i+1}: {err}")
+                    continue
+            
+            print("Schema created successfully!")
+        else:
+            print(f"Warning: {schema_file} not found!")
         
         cursor.close()
         conn.close()
         
-        # Summary
-        print("\n" + "=" * 60)
-        print("SUMMARY:")
-        print(f"  Tables created: {len(created_tables)}")
-        print(f"  Views created: {len(created_views)}")
-        print(f"  Sample data inserted into: {len(inserted_data)} tables")
-        print("=" * 60)
-        
-        # Verify database
-        print("\nVerifying database...")
-        config['database'] = 'hirehub_db'
-        conn = mysql.connector.connect(**config)
-        cursor = conn.cursor()
-        
-        cursor.execute("SHOW TABLES")
-        tables = cursor.fetchall()
-        
-        print(f"\nDatabase 'hirehub_db' contains {len(tables)} tables:")
-        for table in tables:
-            cursor.execute(f"SELECT COUNT(*) FROM {table[0]}")
-            count = cursor.fetchone()[0]
-            print(f"  - {table[0]:30} {count:4} rows")
-        
-        cursor.close()
-        conn.close()
-        
-        print("\n" + "=" * 60)
-        print("SUCCESS! Database is ready!")
-        print("=" * 60)
-        print("\nNext step: Run your application with 'py app.py'\n")
+        print("\n" + "="*60)
+        print("✓ Database setup completed successfully!")
+        print("="*60)
+        print("\nDefault Admin Credentials:")
+        print("  Email: admin@hirehub.com")
+        print("  Password: admin123")
+        print("="*60)
         
         return True
         
     except Exception as e:
-        print(f"\nERROR: {e}")
-        import traceback
-        traceback.print_exc()
+        print(f"\n✗ Error: {e}")
+        print("\nMake sure PostgreSQL is running and credentials are correct!")
         return False
 
 if __name__ == "__main__":

@@ -1,12 +1,49 @@
+# Python
 venv/
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+
+# Environment Variables
+.env
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Flask
 instance/
 .pytest_cache/
 .coverage
 htmlcov/
-dist/
-build/
-*.egg-info/
-.env
-.DS_Store
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+
+# Uploads (if storing files locally)
+uploads/
+resumes/
+
+# Temporary files
+*.tmp
+*.bak
+installed_packages.txt

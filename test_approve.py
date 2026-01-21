@@ -1,37 +1,34 @@
-"""Test employer approval"""
-import mysql.connector
+"""
+Test employer approval script (PostgreSQL)
+"""
 
-conn = mysql.connector.connect(
-    host='localhost',
-    user='root',
-    password='root',
-    database='hirehub_db'
-)
+import psycopg2
+from config import Config
 
+conn = psycopg2.connect(**Config.DB_CONFIG)
 cursor = conn.cursor()
 
-# Check before
-cursor.execute("SELECT user_id, email, is_approved FROM users WHERE user_id=3")
-before = cursor.fetchone()
-print(f'BEFORE: ID:{before[0]} - {before[1]} - Approved:{before[2]}')
+# Get unapproved employers
+cursor.execute("""
+    SELECT u.user_id, u.email, e.company_name 
+    FROM users u 
+    LEFT JOIN employers e ON u.user_id = e.user_id 
+    WHERE u.role = 'employer' AND u.is_approved = FALSE
+""")
 
-# Approve
-query = "UPDATE users SET is_approved = TRUE WHERE user_id = %s AND role = 'employer'"
-cursor.execute(query, (3,))
-rows_affected = cursor.rowcount
-conn.commit()
+unapproved = cursor.fetchall()
 
-print(f'Rows affected: {rows_affected}')
-
-# Check after
-cursor.execute("SELECT user_id, email, is_approved FROM users WHERE user_id=3")
-after = cursor.fetchone()
-print(f'AFTER: ID:{after[0]} - {after[1]} - Approved:{after[2]}')
-
-if after[2] == 1:
-    print('\nSUCCESS! Employer has been approved!')
+if unapproved:
+    print(f"\nFound {len(unapproved)} unapproved employer(s):")
+    for user_id, email, company in unapproved:
+        print(f"  - ID: {user_id}, Email: {email}, Company: {company or 'Not set'}")
+        
+        # Approve them
+        cursor.execute("UPDATE users SET is_approved = TRUE WHERE user_id = %s", (user_id,))
+        conn.commit()
+        print(f"    ✓ Approved!")
 else:
-    print('\nFAILED! Employer still not approved')
+    print("\n✓ No unapproved employers found.")
 
 cursor.close()
 conn.close()

@@ -40,7 +40,7 @@ HireHub is a comprehensive web-based job portal system that connects job seekers
 ## 📋 Technology Stack
 
 - **Backend:** Python 3.8+ with Flask framework
-- **Database:** MySQL 8.0+
+- **Database:** PostgreSQL 12+
 - **Frontend:** HTML5, CSS3, JavaScript (Vanilla)
 - **Architecture:** MVC (Model-View-Controller)
 - **Authentication:** Session-based with bcrypt password hashing
@@ -99,7 +99,7 @@ HireHub/
 
 ### Prerequisites:
 1. Python 3.8 or higher
-2. MySQL 8.0 or higher
+2. PostgreSQL 12 or higher
 3. pip (Python package manager)
 
 ### Step 1: Clone/Download the Project
@@ -124,24 +124,22 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### Step 4: Setup MySQL Database
+### Step 4: Setup PostgreSQL Database
 
-1. Start MySQL server
+1. Start PostgreSQL server
 2. Create database and import schema:
 
 ```bash
-# Login to MySQL
-mysql -u root -p
+# Login to PostgreSQL
+psql -U postgres
 
 # Then run:
-source database/schema.sql
+\i database/schema.sql
 ```
 
-Or manually:
-```sql
-CREATE DATABASE hirehub_db;
-USE hirehub_db;
--- Copy and paste schema.sql contents
+Or from command line:
+```bash
+psql -U postgres -f database/schema.sql
 ```
 
 ### Step 5: Configure Database Connection
@@ -150,10 +148,10 @@ Edit `config.py` and update database credentials:
 ```python
 DB_CONFIG = {
     'host': 'localhost',
-    'user': 'root',
-    'password': 'YOUR_MYSQL_PASSWORD',
+    'user': 'postgres',
+    'password': 'YOUR_POSTGRES_PASSWORD',
     'database': 'hirehub_db',
-    'port': 3306
+    'port': 5432
 }
 ```
 
@@ -229,7 +227,7 @@ After setting up the database, you can log in as admin:
 ## 🐛 Troubleshooting
 
 ### Database Connection Error:
-- Verify MySQL is running
+- Verify PostgreSQL is running
 - Check database credentials in `config.py`
 - Ensure database `hirehub_db` exists
 

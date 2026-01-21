@@ -11,9 +11,9 @@ Before starting, ensure you have:
    - Download from: https://www.python.org/downloads/
    - Verify: `python --version`
 
-2. **MySQL 8.0+** installed and running
-   - Download from: https://dev.mysql.com/downloads/installer/
-   - Remember your root password!
+2. **PostgreSQL 12+** installed and running
+   - Download from: https://www.postgresql.org/download/
+   - Remember your postgres user password!
 
 3. **pip** (Python package installer)
    - Usually comes with Python
@@ -55,37 +55,40 @@ pip install -r requirements.txt
 
 This will install:
 - Flask (web framework)
-- MySQL connector
+- psycopg2-binary (PostgreSQL connector)
 - bcrypt (password hashing)
 - Flask-Session
 - And other dependencies
 
 **Wait for all packages to install** (~2-3 minutes)
 
-### Step 4: Setup MySQL Database
+### Step 4: Setup PostgreSQL Database
 
-**Option A: Using MySQL Command Line**
+**Option A: Using PostgreSQL Command Line (psql)**
 
 ```bash
-# Login to MySQL (enter your password when prompted)
-mysql -u root -p
+# Login to PostgreSQL (enter your password when prompted)
+psql -U postgres
 
 # Then run these commands:
-CREATE DATABASE hirehub_db;
-USE hirehub_db;
-source database/schema.sql;
-exit;
+\i database/schema.sql
+\q
 ```
 
-**Option B: Using MySQL Workbench**
+**Option B: From Command Prompt Directly**
 
-1. Open MySQL Workbench
-2. Connect to your local MySQL instance
-3. Click "Server" → "Data Import"
-4. Select "Import from Self-Contained File"
-5. Browse to `database/schema.sql`
-6. Create new schema: `hirehub_db`
-7. Click "Start Import"
+```bash
+psql -U postgres -f database/schema.sql
+```
+
+**Option C: Using pgAdmin**
+
+1. Open pgAdmin
+2. Connect to your local PostgreSQL server
+3. Right-click on "Databases" → "Create" → "Database"
+4. Name it `hirehub_db`
+5. Open Query Tool
+6. Open and execute `database/schema.sql`
 
 ### Step 5: Configure Database Connection
 
@@ -96,12 +99,10 @@ exit;
 ```python
 DB_CONFIG = {
     'host': 'localhost',
-    'user': 'root',
-    'password': 'YOUR_MYSQL_PASSWORD_HERE',  # ← Change this!
+    'user': 'postgres',
+    'password': 'YOUR_POSTGRES_PASSWORD_HERE',  # ← Change this!
     'database': 'hirehub_db',
-    'port': 3306,
-    'charset': 'utf8mb4',
-    'autocommit': True
+    'port': 5432
 }
 ```
 
@@ -169,18 +170,17 @@ Check if everything works:
 pip install -r requirements.txt
 ```
 
-### Error: "Access denied for user 'root'@'localhost'"
-**Solution**: Wrong MySQL password in `config.py`
-- Double-check your MySQL password
-- Make sure MySQL server is running
+### Error: "Access denied for user 'postgres'@'localhost'"
+**Solution**: Wrong PostgreSQL password in `config.py`
+- Double-check your PostgreSQL password
+- Make sure PostgreSQL server is running
 
 ### Error: "Unknown database 'hirehub_db'"
 **Solution**: Database not created
 ```bash
-mysql -u root -p
-CREATE DATABASE hirehub_db;
-USE hirehub_db;
-source database/schema.sql;
+psql -U postgres
+\i database/schema.sql
+\q
 ```
 
 ### Error: "Address already in use" (Port 5000)
@@ -196,9 +196,9 @@ source database/schema.sql;
 - Make sure all files are in correct folders
 - Check folder structure matches architecture
 
-### MySQL Not Starting
+### PostgreSQL Not Starting
 **Solution**: 
-- Windows: Search "Services" → Find "MySQL80" → Start
+- Windows: Search "Services" → Find "postgresql" → Start
 - Or restart computer
 
 ---
@@ -270,7 +270,7 @@ Hire HUB/
 ## 📞 Need Help?
 
 Common checks:
-1. Is MySQL running? (Check Windows Services)
+1. Is PostgreSQL running? (Check Windows Services)
 2. Is port 5000 free? (Close other applications)
 3. Did you activate virtual environment? (See (venv) in prompt)
 4. Are all dependencies installed? (Check pip install output)

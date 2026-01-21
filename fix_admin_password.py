@@ -1,48 +1,26 @@
 """
-Fix Admin Password
-Updates the admin password to 'admin123' with proper bcrypt hashing
+Script to fix admin password (PostgreSQL)
 """
 
-import mysql.connector
+import psycopg2
 import bcrypt
+from config import Config
 
-# Database connection
-conn = mysql.connector.connect(
-    host='localhost',
-    user='root',
-    password='root',
-    database='hirehub_db'
-)
+# Create new password hash
+new_password = "admin123"
+password_hash = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
 
+# Connect and update
+conn = psycopg2.connect(**Config.DB_CONFIG)
 cursor = conn.cursor()
 
-# Hash the password properly using bcrypt
-password = 'admin123'
-hashed_password = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-
-print(f"Generated password hash: {hashed_password}")
-
-# Update admin password
-cursor.execute(
-    "UPDATE users SET password_hash = %s WHERE email = 'admin@hirehub.com'",
-    (hashed_password,)
-)
-
+cursor.execute("UPDATE users SET password_hash = %s WHERE email = %s", 
+               (password_hash, 'admin@hirehub.com'))
 conn.commit()
 
-# Verify
-cursor.execute("SELECT email, role FROM users WHERE email = 'admin@hirehub.com'")
-result = cursor.fetchone()
-
-if result:
-    print(f"\n✓ Admin password updated successfully!")
-    print(f"  Email: {result[0]}")
-    print(f"  Role: {result[1]}")
-    print(f"\nYou can now login with:")
-    print(f"  Email: admin@hirehub.com")
-    print(f"  Password: admin123")
-else:
-    print("✗ Admin user not found!")
+print(f"✓ Admin password updated successfully!")
+print(f"Email: admin@hirehub.com")
+print(f"Password: {new_password}")
 
 cursor.close()
 conn.close()

@@ -3,6 +3,10 @@
 
 import os
 from datetime import timedelta
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 class Config:
     """Base configuration class"""
@@ -10,15 +14,13 @@ class Config:
     # Flask Secret Key (Change this in production!)
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'hirehub-secret-key-bca-2024'
     
-    # Database Configuration
+    # Database Configuration (PostgreSQL)
     DB_CONFIG = {
         'host': os.environ.get('DB_HOST') or 'localhost',
-        'user': os.environ.get('DB_USER') or 'root',
-        'password': os.environ.get('DB_PASSWORD') or 'root',  # MySQL root password
+        'user': os.environ.get('DB_USER') or 'postgres',
+        'password': os.environ.get('DB_PASSWORD') or 'postgres',
         'database': os.environ.get('DB_NAME') or 'hirehub_db',
-        'port': int(os.environ.get('DB_PORT', 3306)),
-        'charset': 'utf8mb4',
-        'autocommit': True
+        'port': int(os.environ.get('DB_PORT', 5432))
     }
     
     # Session Configuration
@@ -82,11 +84,10 @@ class TestingConfig(Config):
     TESTING = True
     DB_CONFIG = {
         'host': 'localhost',
-        'user': 'root',
-        'password': '',
+        'user': 'postgres',
+        'password': 'postgres',
         'database': 'hirehub_test_db',
-        'port': 3306,
-        'charset': 'utf8mb4'
+        'port': 5432
     }
 
 # Configuration dictionary

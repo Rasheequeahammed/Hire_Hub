@@ -226,7 +226,7 @@ class AIRecommender:
         
         # Common skills to look for
         skill_keywords = [
-            'python', 'java', 'javascript', 'react', 'node', 'mysql', 'mongodb',
+            'python', 'java', 'javascript', 'react', 'node', 'postgresql', 'mongodb',
             'html', 'css', 'django', 'flask', 'sql', 'git', 'leadership',
             'communication', 'management', 'analysis', 'machine learning'
         ]
