@@ -21,7 +21,7 @@ class User:
         Args:
             email (str): User email
             password (str): Plain text password
-            role (str): User role ('jobseeker', 'employer', 'admin')
+            role (str): User role (jobseeker, employer, admin)
             
         Returns:
             int: User ID if successful, None otherwise
@@ -29,7 +29,7 @@ class User:
         try:
             # Validate email
             if not validator.validate_email(email):
-                logger.error(f"Invalid email: {email}")
+                logger.error("Invalid email format")
                 return None
             
             # Validate password
@@ -43,10 +43,12 @@ class User:
                 logger.error(f"Email already exists: {email}")
                 return None
             
-            # Hash password
-            password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
+            # Hash password with bcrypt
+            password_hash_bytes = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
+            # Decode to string to avoid PostgreSQL bytea storage
+            password_hash = password_hash_bytes.decode('utf-8')
             
-            # Employers need admin approval, others are auto-approved
+            # Set approval status (jobseekers and admins auto-approved)
             is_approved = True if role in ['jobseeker', 'admin'] else False
             
             # Insert user
@@ -118,8 +120,20 @@ class User:
                 logger.warning(f"Authentication failed: User not found - {email}")
                 return None
             
+            # Get password hash - it's a string from database
+            password_hash = user['password_hash']
+            
+            # Convert both to bytes for bcrypt
+            password_bytes = password.encode('utf-8')
+            
+            # If hash is a string, encode it
+            if isinstance(password_hash, str):
+                hash_bytes = password_hash.encode('utf-8')
+            else:
+                hash_bytes = password_hash
+            
             # Verify password
-            if bcrypt.checkpw(password.encode('utf-8'), user['password_hash'].encode('utf-8')):
+            if bcrypt.checkpw(password_bytes, hash_bytes):
                 logger.info(f"User authenticated successfully: {email}")
                 return user
             else:
@@ -150,7 +164,9 @@ class User:
                 return False
             
             # Hash new password
-            password_hash = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt())
+            password_hash_bytes = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt())
+            # Decode to string to avoid PostgreSQL bytea storage
+            password_hash = password_hash_bytes.decode('utf-8')
             
             query = "UPDATE users SET password_hash = %s WHERE user_id = %s"
             rows_affected = db.execute_query(query, (password_hash, user_id))
